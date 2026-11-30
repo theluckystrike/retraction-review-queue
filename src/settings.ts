@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { PRO_UI } from './pro';
 import type ReviewPlugin from './main';
 import type { ColumnMap } from './engine';
@@ -22,7 +22,7 @@ export class ReviewSettingTab extends PluginSettingTab {
 
  productSettingDefinitions(): SettingDefinitionItem[] {
   return [
-   ...(this.review.pro ? sponsorsSettingItems(this.review.pro, PRO_UI) : []),
+   { name: 'Pro catalog value', visible: () => !this.review.pro || proNoticeKind(this.review.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'retraction-review-queue', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.review.pro ? sponsorsSettingItems(this.review.pro, PRO_UI) : []),
    { name: 'DOI property', desc: 'The reference note property with one DOI string. Case is significant in the property name.', control: { type: 'text', key: 'doiProperty', defaultValue: 'doi' } },
    { name: 'Citekey property', desc: 'The reference note property with one simple Pandoc key.', control: { type: 'text', key: 'citekeyProperty', defaultValue: 'citekey' } },
   ];
