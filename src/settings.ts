@@ -6,11 +6,11 @@ import type { ColumnMap } from './engine';
 import { helloSettingItems } from './hello/settings';
 export interface ReviewSettings { doiProperty: string; citekeyProperty: string; checked: Record<string, boolean>; maps: Record<string, ColumnMap> }
 export function normalizeSettings(value: unknown): ReviewSettings {
- const s = value && typeof value === 'object' ? value as Partial<ReviewSettings> : {};
+ const s = value && typeof value === 'object' && !Array.isArray(value) ? value as Partial<ReviewSettings> : {};
  const checked: Record<string, boolean> = {};
- if (s.checked && typeof s.checked === 'object') for (const [k, v] of Object.entries(s.checked)) if (v === true) checked[k] = true;
+ if (s.checked && typeof s.checked === 'object' && !Array.isArray(s.checked)) for (const [k, v] of Object.entries(s.checked)) if (v === true) checked[k] = true;
  const maps: Record<string, ColumnMap> = {};
- if (s.maps && typeof s.maps === 'object') for (const [k, v] of Object.entries(s.maps)) if (v && [v.doi, v.type, v.date].every(n => Number.isInteger(n) && n >= 0)) maps[k] = { doi: v.doi, type: v.type, date: v.date };
+ if (s.maps && typeof s.maps === 'object' && !Array.isArray(s.maps)) for (const [k, v] of Object.entries(s.maps)) if (v && typeof v === 'object' && !Array.isArray(v) && [v.doi, v.type, v.date].every(n => Number.isInteger(n) && n >= 0)) maps[k] = { doi: v.doi, type: v.type, date: v.date };
  return { doiProperty: typeof s.doiProperty === 'string' && s.doiProperty.trim() ? s.doiProperty.trim() : 'doi', citekeyProperty: typeof s.citekeyProperty === 'string' && s.citekeyProperty.trim() ? s.citekeyProperty.trim() : 'citekey', checked, maps };
 }
 export class ReviewSettingTab extends PluginSettingTab {

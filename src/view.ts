@@ -13,7 +13,10 @@ export class ReviewModal extends Modal {
   this.modalEl.classList.add('rrq-modal'); this.titleEl.textContent = 'Retraction review queue'; this.draw();
   this.ready = this.run(async () => { this.paths = await this.plugin.csvPaths(); }); await this.ready;
  }
- onClose(): void { if (this.plugin.modal === this) this.plugin.modal = null; }
+ onClose(): void {
+  if (this.plugin.modal === this) this.plugin.modal = null;
+  this.contentEl.replaceChildren();
+ }
  async run(action: () => Promise<void>): Promise<void> {
   if (this.busy) return; this.busy = true; this.error = ''; this.draw();
   try { await action(); } catch (error) { this.error = error instanceof Error ? error.message : String(error); }
@@ -26,7 +29,9 @@ export class ReviewModal extends Modal {
  async load(path: string): Promise<void> {
   const { csv, fileDate } = await this.plugin.readCsv(path);
   this.path = path; this.csv = csv; this.fileDate = fileDate; this.queue = null; this.reportPath = ''; this.reportText = '';
-  this.map = { ...(isPro() ? this.plugin.settings.maps[path] ?? defaultMap(csv.headers) : defaultMap(csv.headers)) };
+  const saved = isPro() ? this.plugin.settings.maps[path] : undefined;
+  const savedValid = saved && [saved.doi, saved.type, saved.date].every(i => Number.isInteger(i) && i >= 0 && i < csv.headers.length);
+  this.map = { ...(savedValid ? saved : defaultMap(csv.headers)) };
  }
  async scan(): Promise<void> { if (this.csv) this.queue = await this.plugin.match(this.csv, this.map); }
  draw(): void {
@@ -52,7 +57,7 @@ export class ReviewModal extends Modal {
     const l = el(maps, 'label', name); const s = el(l, 'select'); s.setAttribute('aria-label', name); s.disabled = this.busy;
     el(s, 'option', 'Select a column').value = '-1';
     this.csv.headers.forEach((h, i) => { el(s, 'option', h).value = String(i); }); s.value = String(this.map[key]);
-    s.addEventListener('change', () => { this.map[key] = Number(s.value); this.queue = null; this.draw(); });
+    s.addEventListener('change', () => { const idx = Number(s.value); this.map[key] = Number.isInteger(idx) && idx >= -1 && idx < (this.csv?.headers.length ?? 0) ? idx : -1; this.queue = null; this.draw(); });
    }
    const actions = el(root, 'div', '', 'rrq-actions');
    this.button(actions, 'Match notes', () => this.scan());

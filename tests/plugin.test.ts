@@ -17,4 +17,24 @@ describe('local state and Pro boundary', () => {
  it('restores state when save fails', async () => { const p = new ReviewPlugin(app() as never, manifest as never); vi.spyOn(p, 'saveSettings').mockRejectedValue(new Error('Disk full')); await expect(p.mark('item', true)).rejects.toThrow('Disk full'); expect(p.settings.checked.item).toBeUndefined(); });
  it('blocks Pro writes while signed out', async () => { resetPro(); const p = new ReviewPlugin(app() as never, manifest as never); const save = vi.spyOn(p, 'saveSettings'); const create = vi.spyOn(p.app.vault, 'create'); expect(await p.saveMap('list.csv', { doi: 0, type: 1, date: 2 })).toBe(false); expect(await p.exportReport({ items: [], warnings: [], matchedRows: 0 }, 'list.csv', 'old')).toBeNull(); expect(save).not.toHaveBeenCalled(); expect(create).not.toHaveBeenCalled(); });
  it('saves separate maps and exports when the Sponsors check grants Pro', async () => { bindPro({ isPro: () => true, onChange: () => () => {} } as unknown as SponsorsManager); const p = new ReviewPlugin(app() as never, manifest as never); expect(await p.saveMap('a.csv', { doi: 0, type: 1, date: 2 })).toBe(true); expect(await p.saveMap('b.csv', { doi: 2, type: 0, date: 1 })).toBe(true); expect(Object.keys(p.settings.maps)).toEqual(['a.csv', 'b.csv']); const path = await p.exportReport({ items: [], warnings: ['Supplied list can be old.'], matchedRows: 0 }, 'a.csv', '2020-01-01'); const file = p.app.vault.getFileByPath(path!); expect(JSON.parse(await p.app.vault.read(file!)).fileDate).toBe('2020-01-01'); resetPro(); });
+ it('repairs array and NaN settings safely', () => {
+  expect(normalizeSettings([])).toEqual({ doiProperty: 'doi', citekeyProperty: 'citekey', checked: {}, maps: {} });
+  expect(normalizeSettings({ checked: ['a'], maps: { bad: { doi: Number.NaN, type: 1, date: 2 }, arr: [] } })).toEqual({ doiProperty: 'doi', citekeyProperty: 'citekey', checked: {}, maps: {} });
+ });
+ it('handles non-string CSV paths, NaN mtime/size, Windows hidden folders, and safe onunload', async () => {
+  const p = new ReviewPlugin(app() as never, manifest as never);
+  await expect(p.readCsv(null as unknown as string)).rejects.toThrow('inside this vault');
+  vi.spyOn(p.app.vault.adapter, 'stat').mockResolvedValueOnce({ type: 'file', size: Number.NaN, mtime: 0, ctime: 0 });
+  await expect(p.readCsv('nan-size.csv')).rejects.toThrow('20 MB');
+  vi.spyOn(p.app.vault.adapter, 'stat').mockResolvedValueOnce({ type: 'file', size: 40, mtime: Number.NaN, ctime: 0 });
+  vi.spyOn(p.app.vault.adapter, 'read').mockResolvedValueOnce('DOI,Type,Date\n10.1234/abc,Retraction,2026');
+  const res = await p.readCsv('nan-mtime.csv');
+  expect(res.fileDate).toBe('');
+  vi.spyOn(p.app.vault.adapter, 'list').mockResolvedValueOnce({ files: ['list.csv'], folders: ['.hidden', 'sub\\.git'] });
+  expect(await p.csvPaths()).toEqual(['list.csv']);
+  p.modal = { close: () => { throw new Error('already closed'); } } as never;
+  expect(() => p.onunload()).not.toThrow();
+  expect(p.modal).toBeNull();
+  expect(p.pro).toBeNull();
+ });
 });
