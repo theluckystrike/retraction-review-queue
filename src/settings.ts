@@ -22,7 +22,7 @@ export class ReviewSettingTab extends PluginSettingTab {
 
  productSettingDefinitions(): SettingDefinitionItem[] {
   return [
-   { name: 'Pro catalog value', visible: () => !this.review.pro || proNoticeKind(this.review.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'retraction-review-queue', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.review.pro ? sponsorsSettingItems(this.review.pro, PRO_UI) : []),
+   { name: 'Pro catalog value', visible: () => !this.review.pro || proNoticeKind(this.review.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'retraction-review-queue', surface: 'settings', detail: PRO_UI.proSummary, proFeatures: ['Save per-CSV column maps so repeat imports load automatically', 'Export dated local JSON review reports with full match results', 'Preserve warnings, supplied notice fields, and checked state in snapshots'] }); } }, ...(this.review.pro ? sponsorsSettingItems(this.review.pro, PRO_UI) : []),
    { name: 'DOI property', desc: 'The reference note property with one DOI string. Case is significant in the property name.', control: { type: 'text', key: 'doiProperty', defaultValue: 'doi' } },
    { name: 'Citekey property', desc: 'The reference note property with one simple Pandoc key.', control: { type: 'text', key: 'citekeyProperty', defaultValue: 'citekey' } },
   ];
